@@ -65,7 +65,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   function clearMessage(){message.className='message';message.textContent='';}
   dateEl.addEventListener('change',function(){
     clearMessage();
-    availability.textContent=dateEl.value?'Enter the appointment time you and Gel already agreed on. Gel will check it against the studio calendar.':'';
+    availability.textContent=dateEl.value?'Enter the exact appointment time you and Gel already agreed on. The time is not restricted to the general opening hours; it will be checked against Gel’s availability and existing appointments.':'';
   });
   form.addEventListener('submit',async function(event){
     event.preventDefault();clearMessage();
@@ -110,7 +110,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
           <li><strong>3-day warranty:</strong> Eligible service issues are covered for 3 days. Please contact Gel as soon as possible if there is a problem.</li>
           <li><strong>Parking:</strong> There is no parking area at the studio.</li>
         </ul>
-        <p style="margin-bottom:0">Opening hours: Monday–Sunday, 8:00 AM–3:00 PM and 6:00 PM–11:00 PM. Appointments by appointment only.</p>
+        <p style="margin-bottom:0">General opening hours: Monday–Sunday, 8:00 AM–3:00 PM and 6:00 PM–11:00 PM. These are general hours, not strict limits. Appointment times are agreed directly with Gel and may be arranged outside these hours depending on Gel’s availability and confirmation. Appointments by appointment only.</p>
       </section>`;
     button.disabled=true;button.textContent='Appointment Submitted ✓';
   });
