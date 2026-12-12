@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8f8">
+<title>Social Media Appointment Form • Naileditby_gel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<style>
+:root{--wine:#6f2944;--rose:#d98aa6;--pink:#f7b3c8;--cream:#fff9fb;--ink:#38252c;--muted:#806a72;--line:#efd7e0;--gold:#c79a63}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px 44px;background:linear-gradient(160deg,#fffafb,#fff2f6);font-family:Arial,sans-serif;color:var(--ink)}
+main{max-width:650px;margin:0 auto}.brand{text-align:center;margin:10px 0 24px}.brand-mark{width:48px;height:48px;margin:0 auto 10px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;font:italic 30px Georgia;color:var(--rose)}.brand strong{display:block;font:600 25px Georgia;color:var(--wine)}.brand small{display:block;margin-top:5px;font-size:10px;letter-spacing:2px;color:#b99b6b}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,5vw,34px);box-shadow:0 18px 48px rgba(111,41,68,.09)}
+h1{font:600 31px Georgia;color:var(--wine);text-align:center;margin:0 0 8px}.intro{text-align:center;color:var(--muted);line-height:1.65;font-size:14px;margin:0 auto 25px;max-width:490px}
+label{display:block;font-size:13px;font-weight:700;color:var(--wine);margin:0 0 7px}
+input,select,textarea{width:100%;padding:14px 15px;border:1px solid #e8cbd5;border-radius:13px;background:#fffafb;color:var(--ink);font:inherit;outline:none;margin-bottom:17px}
+input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px #fce3eb}
+textarea{min-height:92px;resize:vertical}.hint{font-size:12px;color:var(--muted);line-height:1.55;margin:-9px 0 17px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.full{grid-column:1/-1}
+.availability{font-size:12px;color:var(--muted);margin:-8px 0 17px;line-height:1.5}
+button{width:100%;border:0;border-radius:999px;padding:15px 20px;background:linear-gradient(135deg,var(--rose),#b95f82);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(185,95,130,.22)}
+button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;padding:14px;border-radius:14px;line-height:1.6;font-size:13px}.message.error{display:block;background:#fff0f0;color:#9b2c43}.message.success{display:block;background:#eff9f1;color:#276749;border:1px solid #cde8d2}
+.footer{text-align:center;color:var(--muted);font-size:11px;margin:18px 0 0}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.full{grid-column:auto}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="brand-mark">N</div><strong>Naileditby_gel</strong><small>YOUR NAIL STUDIO</small></header>
+  <section class="card">
+    <h1>Appointment Details</h1>
+    <p class="intro">Please complete this short form using the details already agreed with Gel. Your appointment will be saved directly to the studio calendar.</p>
+    <form id="socialForm">
+      <label for="fullName">Full Name *</label>
+      <input id="fullName" name="fullName" required maxlength="120" autocomplete="name" placeholder="Your full name">
+      <label for="address">Complete Address *</label>
+      <input id="address" name="address" required maxlength="300" autocomplete="street-address" placeholder="House / street, barangay, city">
+      <label for="allergies">Allergies to Chemicals or Cosmetics *</label>
+      <textarea id="allergies" name="allergies" required maxlength="2000" placeholder="Please list any known allergies. If none, enter “None”."></textarea>
+      <p class="hint">This information helps Gel prepare safely for your appointment.</p>
+      <label for="phone">Mobile Number <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <input id="phone" name="phone" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="09xx xxx xxxx">
+      <div class="grid">
+        <div><label for="date">Appointment Date *</label><input id="date" name="date" type="date" required></div>
+        <div><label for="time">Appointment Time *</label><select id="time" name="time" required disabled><option value="">Choose a date first</option></select></div>
+        <div class="full"><div id="availability" class="availability" aria-live="polite"></div></div>
+        <div class="full"><label for="service">Agreed Nail Service *</label>
+          <select id="service" name="service" required>
+            <option value="">Choose the agreed service</option>
+            <option>Minimal Design</option><option>Extra Design</option><option>Custom Set</option>
+          </select>
+        </div>
+      </div>
+      <button id="submitBtn" type="submit">Save My Appointment ♡</button>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+  <p class="footer">Naileditby_gel • Quezon City • By appointment only</p>
+</main>
+<script>
+(function(){
+  const cfg=window.NAILEDIT_CONFIG||{};
+  const form=document.getElementById('socialForm'),dateEl=document.getElementById('date'),timeEl=document.getElementById('time');
+  const availability=document.getElementById('availability'),message=document.getElementById('message'),button=document.getElementById('submitBtn');
+  const slots=['08:00','10:00','12:00','14:00','16:00','18:00','20:00','21:00'];
+  const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  dateEl.min=localToday;
+  let client=null,requestId=0;
+  if(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+  function showError(text){message.className='message error';message.textContent=text;}
+  function clearMessage(){message.className='message';message.textContent='';}
+  async function loadAvailability(){
+    const date=dateEl.value,id=++requestId;
+    timeEl.disabled=true;timeEl.innerHTML='<option value="">Checking available times…</option>';
+    if(!date){timeEl.innerHTML='<option value="">Choose a date first</option>';availability.textContent='';return;}
+    if(!client){timeEl.innerHTML='<option value="">Temporarily unavailable</option>';availability.textContent='The appointment calendar is unavailable right now.';return;}
+    availability.textContent='Checking the studio calendar…';
+    const {data,error}=await client.rpc('get_public_booking_availability',{p_date:date});
+    if(id!==requestId||dateEl.value!==date)return;
+    if(error){timeEl.innerHTML='<option value="">Could not load times</option>';availability.textContent='Could not check availability. Please try again.';return;}
+    const busy=new Set((data||[]).map(x=>String(x.appointment_time||'').slice(0,5)));
+    const free=slots.filter(s=>!busy.has(s));
+    timeEl.innerHTML='<option value="">Choose an available time</option>'+free.map(s=>'<option value="'+s+'">'+s+'</option>').join('');
+    timeEl.disabled=free.length===0;
+    availability.textContent=free.length?free.length+' available time slot(s) for this date.':'No available times on this date. Please choose another date.';
+  }
+  dateEl.addEventListener('change',function(){clearMessage();loadAvailability();});
+  form.addEventListener('submit',async function(event){
+    event.preventDefault();clearMessage();
+    if(!client){showError('The appointment form is temporarily unavailable. Please contact Gel directly.');return;}
+    if(!form.reportValidity())return;
+    button.disabled=true;button.textContent='Saving appointment…';
+    const params={
+      p_name:document.getElementById('fullName').value.trim(),
+      p_phone:document.getElementById('phone').value.trim()||null,
+      p_address:document.getElementById('address').value.trim(),
+      p_allergies:document.getElementById('allergies').value.trim(),
+      p_date:dateEl.value,p_time:timeEl.value,p_service:document.getElementById('service').value
+    };
+    const {data,error}=await client.rpc('create_social_scheduled_appointment',params);
+    if(error){
+      showError(error.message||'We could not save this appointment. Please check the selected time and try again.');
+      button.disabled=false;button.textContent='Save My Appointment ♡';
+      await loadAvailability();return;
+    }
+    form.reset();timeEl.disabled=true;timeEl.innerHTML='<option value="">Choose a date first</option>';availability.textContent='';
+    message.className='message success';
+    message.textContent='Your appointment has been saved successfully. Thank you! Gel will see you at your scheduled time. ♡';
+    button.disabled=true;button.textContent='Appointment Saved ✓';
+  });
+})();
+</script>
+</body>
+</html>
