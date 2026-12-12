@@ -43,7 +43,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       <input id="phone" name="phone" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="09xx xxx xxxx">
       <div class="grid">
         <div><label for="date">Appointment Date *</label><input id="date" name="date" type="date" required></div>
-        <div><label for="time">Appointment Time *</label><select id="time" name="time" required disabled><option value="">Choose a date first</option></select></div>
+        <div><label for="time">Appointment Time *</label><input id="time" name="time" type="text" required maxlength="40" placeholder="Enter your agreed time (e.g. 7:30 PM)" autocomplete="off"></div>
         <div class="full"><div id="availability" class="availability" aria-live="polite"></div></div>
       </div>
       <button id="submitBtn" type="submit">Submit My Appointment ♡</button>
@@ -57,29 +57,16 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   const cfg=window.NAILEDIT_CONFIG||{};
   const form=document.getElementById('socialForm'),dateEl=document.getElementById('date'),timeEl=document.getElementById('time');
   const availability=document.getElementById('availability'),message=document.getElementById('message'),button=document.getElementById('submitBtn');
-  const slots=['08:00','10:00','12:00','14:00','16:00','18:00','20:00','21:00'];
   const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   dateEl.min=localToday;
-  let client=null,requestId=0;
+  let client=null;
   if(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   function showError(text){message.className='message error';message.textContent=text;}
   function clearMessage(){message.className='message';message.textContent='';}
-  async function loadAvailability(){
-    const date=dateEl.value,id=++requestId;
-    timeEl.disabled=true;timeEl.innerHTML='<option value="">Checking available times…</option>';
-    if(!date){timeEl.innerHTML='<option value="">Choose a date first</option>';availability.textContent='';return;}
-    if(!client){timeEl.innerHTML='<option value="">Temporarily unavailable</option>';availability.textContent='The appointment calendar is unavailable right now.';return;}
-    availability.textContent='Checking the studio calendar…';
-    const {data,error}=await client.rpc('get_public_booking_availability',{p_date:date});
-    if(id!==requestId||dateEl.value!==date)return;
-    if(error){timeEl.innerHTML='<option value="">Could not load times</option>';availability.textContent='Could not check availability. Please try again.';return;}
-    const busy=new Set((data||[]).map(x=>String(x.appointment_time||'').slice(0,5)));
-    const free=slots.filter(s=>!busy.has(s));
-    timeEl.innerHTML='<option value="">Choose an available time</option>'+free.map(s=>'<option value="'+s+'">'+s+'</option>').join('');
-    timeEl.disabled=free.length===0;
-    availability.textContent=free.length?free.length+' available time slot(s) for this date.':'No available times on this date. Please choose another date.';
-  }
-  dateEl.addEventListener('change',function(){clearMessage();loadAvailability();});
+  dateEl.addEventListener('change',function(){
+    clearMessage();
+    availability.textContent=dateEl.value?'Enter the appointment time you and Gel already agreed on. Gel will check it against the studio calendar.':'';
+  });
   form.addEventListener('submit',async function(event){
     event.preventDefault();clearMessage();
     if(!client){showError('The appointment form is temporarily unavailable. Please contact Gel directly.');return;}
@@ -91,7 +78,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       p_address:document.getElementById('address').value.trim(),
       p_allergies:document.getElementById('allergies').value.trim(),
       p_date:dateEl.value,
-      p_time:timeEl.value,
+      p_time:timeEl.value.trim(),
       // The service was already agreed directly with Gel; no second service selection is needed.
     };
     // The narrowly scoped database function validates the fields, reserves the slot
@@ -100,9 +87,9 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
     if(error){
       showError(error.message||'We could not save this appointment. Please check the selected time and try again.');
       button.disabled=false;button.textContent='Submit My Appointment ♡';
-      await loadAvailability();return;
+      return;
     }
-    form.reset();timeEl.disabled=true;timeEl.innerHTML='<option value="">Choose a date first</option>';availability.textContent='';
+    form.reset();availability.textContent='';
     message.className='message success';
     message.innerHTML = `
       <strong>Your appointment has been submitted successfully! ♡</strong>
