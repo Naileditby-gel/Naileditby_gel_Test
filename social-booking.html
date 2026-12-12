@@ -91,21 +91,18 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
     if(!client){showError('The appointment form is temporarily unavailable. Please contact Gel directly.');return;}
     if(!form.reportValidity())return;
     button.disabled=true;button.textContent='Saving appointment…';
-    const appointment={
-      name:document.getElementById('fullName').value.trim(),
-      phone:document.getElementById('phone').value.trim()||null,
-      customer_address:document.getElementById('address').value.trim(),
-      allergy_information:document.getElementById('allergies').value.trim(),
-      appointment_date:dateEl.value,
-      appointment_time:timeEl.value+':00',
-      service:document.getElementById('service').value,
-      status:'scheduled',
-      booking_source:'social',
-      deposit_status:'pending'
+    const params={
+      p_name:document.getElementById('fullName').value.trim(),
+      p_phone:document.getElementById('phone').value.trim()||null,
+      p_address:document.getElementById('address').value.trim(),
+      p_allergies:document.getElementById('allergies').value.trim(),
+      p_date:dateEl.value,
+      p_time:timeEl.value,
+      p_service:document.getElementById('service').value
     };
-    // RLS limits public inserts to the exact social-Scheduled shape; database triggers
-    // serialize slot claims and reject conflicts or owner-blocked times.
-    const {error}=await client.from('bookings').insert(appointment);
+    // The narrowly scoped database function validates the fields, reserves the slot
+    // under an advisory lock, and inserts only a Scheduled social appointment.
+    const {error}=await client.rpc('create_social_scheduled_appointment',params);
     if(error){
       showError(error.message||'We could not save this appointment. Please check the selected time and try again.');
       button.disabled=false;button.textContent='Save My Appointment ♡';
