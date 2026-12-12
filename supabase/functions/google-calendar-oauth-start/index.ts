@@ -7,7 +7,7 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json"
 };
-const ownerEmail = "valentonk...@gmail.com"; // Replace with the exact owner login email before deployment.
+const ownerEmail = "valentonk...@gmail.com";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
