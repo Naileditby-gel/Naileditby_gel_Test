@@ -217,6 +217,10 @@ async function changeBookingStatus(id,action){
   } else return;
   const result=await sb.from('bookings').update(update).eq('id',id);
   if(result.error){fail(result.error.message);return;}
+  if(['complete','cancel','reject'].includes(action)){
+    const sync=await sb.functions.invoke('google-calendar-event-sync',{body:{booking_id:id,action:'delete'}});
+    if(sync.error||!sync.data?.success)fail('Appointment status was saved, but its Google Calendar event could not be removed: '+(sync.data?.error||sync.error?.message||'Unknown sync error'));
+  }
   await loadBookings();await loadOwnerSchedule();
 }
 function pad(n){return String(n).padStart(2,'0');}
@@ -245,8 +249,9 @@ async function loadOwnerSchedule(){
     sb.from('owner_blocks').select('*').gte('block_date',today).order('block_date',{ascending:true}).order('start_time',{ascending:true})
   ]);
   if(br.error){owner.innerHTML='<div class="notice">Could not load appointments: '+esc(br.error.message)+'</div>';}else if(!br.data.length){owner.innerHTML='<div class="notice">No upcoming appointments. 💗</div>';}else{
-    owner.innerHTML=br.data.map(r=>{const cal=ownerCalendarData(r);return `<article class="review"><h3 style="margin:0;color:#6f2944">${esc(r.appointment_date)} • ${esc(String(r.appointment_time).slice(0,5))}</h3><strong>${esc(r.name)}</strong><div class="meta">${esc(r.phone||'No phone provided')} • ${esc(r.service)} • <strong>${esc(r.status==='scheduled'?'Scheduled':'Confirmed')}</strong></div><div class="row" style="margin-top:12px"><button class="btn" data-owner-cal="ics" data-id="${r.id}">📥 Add to My Phone Calendar</button><a class="btn secondary" href="${cal.google}" target="_blank" rel="noopener">🗓️ Google Calendar</a><button class="btn" data-owner-complete="${r.id}">✓ Mark Completed</button></div></article>`}).join('');
+    owner.innerHTML=br.data.map(r=>{const cal=ownerCalendarData(r);return `<article class="review"><h3 style="margin:0;color:#6f2944">${esc(r.appointment_date)} • ${esc(String(r.appointment_time).slice(0,5))}</h3><strong>${esc(r.name)}</strong><div class="meta">${esc(r.phone||'No phone provided')} • ${esc(r.service)} • <strong>${esc(r.status==='scheduled'?'Scheduled':'Confirmed')}</strong></div><div class="row" style="margin-top:12px"><button class="btn" data-owner-cal="ics" data-id="${r.id}">📥 Add to My Phone Calendar</button><button class="btn secondary" data-owner-gcal="${r.id}">${r.google_calendar_event_id?'↻ Update Google Calendar':'☁ Sync to Google Calendar'}</button><button class="btn" data-owner-complete="${r.id}">✓ Mark Completed</button></div><div class="meta">Appointments synced here are automatically removed from Google Calendar when marked completed or cancelled. Phone calendar downloads are separate.</div></article>`}).join('');
     owner.querySelectorAll('[data-owner-cal="ics"]').forEach(b=>b.onclick=()=>{const r=br.data.find(x=>x.id===b.dataset.id);if(r)downloadOwnerCalendar(r);});
+    owner.querySelectorAll('[data-owner-gcal]').forEach(b=>b.onclick=async()=>{const old=b.textContent;b.disabled=true;b.textContent='Syncing…';const result=await sb.functions.invoke('google-calendar-event-sync',{body:{booking_id:b.dataset.ownerGcal,action:'upsert'}});if(result.error||!result.data?.success){showScheduleMsg(result.data?.error||result.error?.message||'Google Calendar sync failed.',false);b.disabled=false;b.textContent=old;return;}showScheduleMsg(result.data.updated?'Google Calendar appointment updated. 💗':'Appointment synced to Google Calendar. 💗');await loadOwnerSchedule();});
     owner.querySelectorAll('[data-owner-complete]').forEach(b=>b.onclick=()=>changeBookingStatus(b.dataset.ownerComplete,'complete'));
   }
   if(rr.error){blocks.innerHTML='<div class="notice">Could not load blocked dates: '+esc(rr.error.message)+'</div>';}else if(!rr.data.length){blocks.innerHTML='<div class="notice">No blocked dates or times yet. 💗</div>';}else{
