@@ -45,12 +45,6 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
         <div><label for="date">Appointment Date *</label><input id="date" name="date" type="date" required></div>
         <div><label for="time">Appointment Time *</label><select id="time" name="time" required disabled><option value="">Choose a date first</option></select></div>
         <div class="full"><div id="availability" class="availability" aria-live="polite"></div></div>
-        <div class="full"><label for="service">Agreed Nail Service *</label>
-          <select id="service" name="service" required>
-            <option value="">Choose the agreed service</option>
-            <option>Minimal Design</option><option>Extra Design</option><option>Custom Set</option>
-          </select>
-        </div>
       </div>
       <button id="submitBtn" type="submit">Save My Appointment ♡</button>
       <div id="message" class="message" role="status" aria-live="polite"></div>
@@ -98,20 +92,42 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       p_allergies:document.getElementById('allergies').value.trim(),
       p_date:dateEl.value,
       p_time:timeEl.value,
-      p_service:document.getElementById('service').value
+      // The service was already agreed directly with Gel; no second service selection is needed.
     };
     // The narrowly scoped database function validates the fields, reserves the slot
     // under an advisory lock, and inserts only a Scheduled social appointment.
     const {error}=await client.rpc('create_social_scheduled_appointment',params);
     if(error){
       showError(error.message||'We could not save this appointment. Please check the selected time and try again.');
-      button.disabled=false;button.textContent='Save My Appointment ♡';
+      button.disabled=false;button.textContent='Submit My Appointment ♡';
       await loadAvailability();return;
     }
     form.reset();timeEl.disabled=true;timeEl.innerHTML='<option value="">Choose a date first</option>';availability.textContent='';
     message.className='message success';
-    message.textContent='Your appointment has been saved successfully. Thank you! Gel will see you at your scheduled time. ♡';
-    button.disabled=true;button.textContent='Appointment Saved ✓';
+    message.innerHTML = `
+      <strong>Your appointment has been submitted successfully! ♡</strong>
+      <p>Thank you! Your scheduled appointment has been saved to the studio calendar.</p>
+      <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
+        <strong>📍 Naileditby_gel Studio</strong>
+        <p style="margin:6px 0">Don Primitivo, Holy Spirit, Quezon City<br><strong>Landmark:</strong> Ginto Store</p>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Don+Primitivo%2C+Holy+Spirit%2C+Quezon+City%2C+near+Ginto+Store" target="_blank" rel="noopener noreferrer" style="color:#6f2944;font-weight:700">Open studio location in Google Maps ↗</a>
+      </section>
+      <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
+        <strong>♡ Booking, Safety &amp; Salon Policies</strong>
+        <ul style="padding-left:19px;margin:8px 0">
+          <li><strong>Safety first:</strong> Gel may decline or reschedule if you have open wounds, cuts, swelling, infection, significant nail injuries, or are feeling unwell.</li>
+          <li><strong>Pricing:</strong> Final pricing is based on nail condition, design complexity, and any removal needed. Gel will confirm the price before proceeding.</li>
+          <li><strong>Removal:</strong> Additional removal charges may apply. Gel will confirm any fee before you agree to proceed.</li>
+          <li><strong>Deposit and payment:</strong> Any agreed deposit is non-refundable once paid, subject to applicable law and your specific agreement. If payment instructions are issued, the 1-hour payment window applies. The appointment is confirmed only after Gel verifies payment.</li>
+          <li><strong>Late policy:</strong> 20 minutes late = ₱100 late fee. 1 hour late = appointment voided/cancelled and deposit forfeited, unless Gel has confirmed a revised arrangement.</li>
+          <li><strong>Cancellation / no-show:</strong> The required deposit is non-refundable.</li>
+          <li><strong>No companions:</strong> No companion is allowed unless previously discussed with Gel.</li>
+          <li><strong>3-day warranty:</strong> Eligible service issues are covered for 3 days. Please contact Gel as soon as possible if there is a problem.</li>
+          <li><strong>Parking:</strong> There is no parking area at the studio.</li>
+        </ul>
+        <p style="margin-bottom:0">Business hours: 8:00 AM–11:00 PM, Monday–Sunday. Appointments by appointment only.</p>
+      </section>`;
+    button.disabled=true;button.textContent='Appointment Submitted ✓';
   });
 })();
 </script>
