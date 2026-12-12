@@ -36,10 +36,6 @@ begin
         and b.appointment_time = new.appointment_time
         and b.status in ('pending', 'confirmed', 'scheduled')
         and b.id <> new.id
-        and (
-          b.status in ('confirmed', 'scheduled')
-          or (b.status = 'pending' and b.payment_deadline is not null)
-        )
     ) then
       raise exception 'This appointment slot is no longer available. Please choose another date or time.'
         using errcode = '23505';
@@ -107,10 +103,7 @@ begin
     select 1 from public.bookings b
     where b.appointment_date = p_date
       and b.appointment_time = s.appointment_time
-      and (
-        b.status in ('confirmed','scheduled')
-        or (b.status = 'pending' and b.payment_deadline is not null)
-      )
+      and b.status in ('pending','confirmed','scheduled')
   )
   or exists (
     select 1 from public.owner_blocks ob
