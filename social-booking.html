@@ -63,6 +63,46 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   if(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   function showError(text){message.className='message error';message.textContent=text;}
   function clearMessage(){message.className='message';message.textContent='';}
+  function parseAgreedTime(value){
+    const raw=String(value||'').trim().toUpperCase().replace(/\\./g,'').replace(/\\s+/g,' ');
+    let m=raw.match(/^(\\d{1,2}):(\\d{2})(?:\\s*(AM|PM))?$/);
+    if(!m)return null;
+    let hour=Number(m[1]),minute=Number(m[2]),period=m[3]||'';
+    if(minute>59)return null;
+    if(period){if(hour<1||hour>12)return null;hour=hour%12+(period==='PM'?12:0);}
+    else if(hour>23)return null;
+    return {hour,minute};
+  }
+  function escapeIcs(value){
+    return String(value||'').replace(/\\\\/g,'\\\\\\\\').replace(/\\r?\\n/g,'\\\\n').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;');
+  }
+  function makeClientCalendarFile(date,time){
+    const parsed=parseAgreedTime(time);
+    if(!parsed)throw new Error('The agreed time format could not be added automatically. Please contact Gel for help.');
+    const [year,month,day]=date.split('-').map(Number);
+    const start=new Date(year,month-1,day,parsed.hour,parsed.minute,0);
+    const end=new Date(start.getTime()+60*60*1000);
+    const stamp=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';
+    const uid='social-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@naileditbygel';
+    const location='Don Primitivo, Holy Spirit, Quezon City — near Ginto Store';
+    const lines=[
+      'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Naileditby_gel//Client Appointment//EN',
+      'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid,
+      'DTSTAMP:'+stamp(new Date()),'DTSTART;TZID=Asia/Manila:'+stamp(start),
+      'DTEND;TZID=Asia/Manila:'+stamp(end),
+      'SUMMARY:'+escapeIcs('Naileditby_gel — Nail Appointment'),
+      'LOCATION:'+escapeIcs(location),
+      'DESCRIPTION:'+escapeIcs('Your scheduled nail appointment at Naileditby_gel. Please contact Gel if you need to discuss any changes.'),
+      'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Naileditby_gel appointment in 1 hour','END:VALARM',
+      'END:VEVENT','END:VCALENDAR'
+    ];
+    return new Blob([lines.join('\\r\\n')+'\\r\\n'],{type:'text/calendar;charset=utf-8'});
+  }
+  function addClientCalendar(date,time){
+    const blob=makeClientCalendarFile(date,time),url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='Naileditby_gel-Appointment-'+date+'.ics';
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
   dateEl.addEventListener('change',function(){
     clearMessage();
     availability.textContent=dateEl.value?'Enter the exact appointment time you and Gel already agreed on. The time is not restricted to the general opening hours; it will be checked against Gel’s availability and existing appointments.':'';
@@ -89,11 +129,18 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       button.disabled=false;button.textContent='Submit My Appointment ♡';
       return;
     }
+    const savedDate=dateEl.value,savedTime=timeEl.value.trim();
     form.reset();availability.textContent='';
     message.className='message success';
     message.innerHTML = `
       <strong>Your appointment has been submitted successfully! ♡</strong>
       <p>Thank you! Your scheduled appointment has been saved to the studio calendar.</p>
+      <section style="margin-top:14px;padding:12px;border-radius:12px;background:#fff;border:1px solid #cde8d2">
+        <strong>📅 Your Appointment</strong>
+        <p style="margin:7px 0"><strong>Date:</strong> ${savedDate}<br><strong>Agreed time:</strong> ${savedTime}</p>
+        <button id="addClientCalendar" type="button" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#d98aa6,#b95f82);border:0;border-radius:999px;padding:13px 16px;color:#fff;font-weight:800;font-size:14px;cursor:pointer">♡ Add to My Phone Calendar</button>
+        <p style="font-size:11px;margin:8px 0 0;color:#806a72">Downloads a calendar invitation (.ics). Open the downloaded file on your phone and choose your calendar app to save it.</p>
+      </section>
       <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
         <strong>📍 Naileditby_gel Studio</strong>
         <p style="margin:6px 0">Don Primitivo, Holy Spirit, Quezon City<br><strong>Landmark:</strong> Ginto Store</p>
@@ -112,6 +159,10 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
         </ul>
         <p style="margin-bottom:0">General opening hours: Monday–Sunday, 8:00 AM–3:00 PM and 6:00 PM–11:00 PM. These are general hours, not strict limits. Appointment times are agreed directly with Gel and may be arranged outside these hours depending on Gel’s availability and confirmation. Appointments by appointment only.</p>
       </section>`;
+    document.getElementById('addClientCalendar')?.addEventListener('click',function(){
+      try{addClientCalendar(savedDate,savedTime);}
+      catch(error){const note=document.createElement('p');note.style.cssText='margin:8px 0 0;color:#9b2c43';note.textContent=error.message||'Could not prepare the calendar file. Please contact Gel.';this.insertAdjacentElement('afterend',note);}
+    });
     button.disabled=true;button.textContent='Appointment Submitted ✓';
   });
 })();
