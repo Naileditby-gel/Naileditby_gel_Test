@@ -65,9 +65,9 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   function clearMessage(){message.className='message';message.textContent='';}
   function parseAgreedTime(value){
     const raw=String(value||'').trim().toUpperCase().replace(/\./g,'').replace(/\s+/g,' ');
-    let m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/);
+    let m=raw.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/);
     if(!m)return null;
-    let hour=Number(m[1]),minute=Number(m[2]),period=m[3]||'';
+    let hour=Number(m[1]),minute=Number(m[2]||0),period=m[3]||'';
     if(minute>59)return null;
     if(period){if(hour<1||hour>12)return null;hour=hour%12+(period==='PM'?12:0);}
     else if(hour>23)return null;
@@ -80,16 +80,18 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
     const parsed=parseAgreedTime(time);
     if(!parsed)throw new Error('The agreed time format could not be added automatically. Please contact Gel for help.');
     const [year,month,day]=date.split('-').map(Number);
-    const start=new Date(year,month-1,day,parsed.hour,parsed.minute,0);
+    // The studio appointment is always in Philippine time (UTC+08:00),
+    // regardless of the client's device timezone.
+    const start=new Date(Date.UTC(year,month-1,day,parsed.hour-8,parsed.minute,0));
     const end=new Date(start.getTime()+60*60*1000);
-    const stamp=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';
+    const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
     const uid='social-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@naileditbygel';
     const location='Don Primitivo, Holy Spirit, Quezon City — near Ginto Store';
     const lines=[
       'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Naileditby_gel//Client Appointment//EN',
       'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+uid,
-      'DTSTAMP:'+stamp(new Date()),'DTSTART;TZID=Asia/Manila:'+stamp(start),
-      'DTEND;TZID=Asia/Manila:'+stamp(end),
+      'DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),
+      'DTEND:'+stamp(end),
       'SUMMARY:'+escapeIcs('Naileditby_gel — Nail Appointment'),
       'LOCATION:'+escapeIcs(location),
       'DESCRIPTION:'+escapeIcs('Your scheduled nail appointment at Naileditby_gel. Please contact Gel if you need to discuss any changes.'),
