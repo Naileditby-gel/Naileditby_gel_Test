@@ -64,8 +64,8 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   function showError(text){message.className='message error';message.textContent=text;}
   function clearMessage(){message.className='message';message.textContent='';}
   function parseAgreedTime(value){
-    const raw=String(value||'').trim().toUpperCase().replace(/\\./g,'').replace(/\\s+/g,' ');
-    let m=raw.match(/^(\\d{1,2}):(\\d{2})(?:\\s*(AM|PM))?$/);
+    const raw=String(value||'').trim().toUpperCase().replace(/\./g,'').replace(/\s+/g,' ');
+    let m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/);
     if(!m)return null;
     let hour=Number(m[1]),minute=Number(m[2]),period=m[3]||'';
     if(minute>59)return null;
@@ -74,7 +74,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
     return {hour,minute};
   }
   function escapeIcs(value){
-    return String(value||'').replace(/\\\\/g,'\\\\\\\\').replace(/\\r?\\n/g,'\\\\n').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;');
+    return String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
   }
   function makeClientCalendarFile(date,time){
     const parsed=parseAgreedTime(time);
@@ -96,7 +96,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Naileditby_gel appointment in 1 hour','END:VALARM',
       'END:VEVENT','END:VCALENDAR'
     ];
-    return new Blob([lines.join('\\r\\n')+'\\r\\n'],{type:'text/calendar;charset=utf-8'});
+    return new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});
   }
   function addClientCalendar(date,time){
     const blob=makeClientCalendarFile(date,time),url=URL.createObjectURL(blob),link=document.createElement('a');
