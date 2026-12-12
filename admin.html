@@ -217,7 +217,7 @@ function ownerCalendarData(r){
   const endDate=endD.getFullYear()+'-'+pad(endD.getMonth()+1)+'-'+pad(endD.getDate()); const endTime=pad(endD.getHours())+':'+pad(endD.getMinutes());
   const title='💅 Naileditby_gel — '+String(r.service||'Nail Appointment');
   const escCal=v=>String(v||'').replaceAll('\\','\\\\').replaceAll(';','\\;').replaceAll(',','\\,').replaceAll('\n','\\n');
-  const details='Client: '+String(r.name||'')+'\nPhone: '+String(r.phone||'')+'\nService: '+String(r.service||'Nail appointment')+'\nNail length: '+String(r.nail_length||'As booked')+'\nNotes: '+String(r.notes||'None');
+  const details='Status: '+String(r.status||'confirmed')+'\nClient: '+String(r.name||'')+'\nPhone: '+String(r.phone||'')+'\nService: '+String(r.service||'Nail appointment')+'\nAllergies: '+String(r.allergy_information||'Not provided')+'\nNail length: '+String(r.nail_length||'As booked')+'\nNotes: '+String(r.notes||'None');
   const location='Don Primitivo, Holy Spirit, Quezon City — near Ginto Store';
   const uid=(r.id||crypto.randomUUID())+'@naileditbygel-owner';
   const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Naileditby_gel//Owner Schedule//EN\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:'+uid+'\r\nDTSTAMP:'+start+'Z\r\nDTSTART;TZID=Asia/Manila:'+start+'\r\nDTEND;TZID=Asia/Manila:'+endDate.replace(/-/g,'')+'T'+endTime.replace(':','')+'00\r\nSUMMARY:'+escCal(title)+'\r\nLOCATION:'+escCal(location)+'\r\nDESCRIPTION:'+escCal(details)+'\r\nEND:VEVENT\r\nEND:VCALENDAR';
@@ -235,7 +235,7 @@ async function loadOwnerSchedule(){
     sb.from('owner_blocks').select('*').gte('block_date',today).order('block_date',{ascending:true}).order('start_time',{ascending:true})
   ]);
   if(br.error){owner.innerHTML='<div class="notice">Could not load appointments: '+esc(br.error.message)+'</div>';}else if(!br.data.length){owner.innerHTML='<div class="notice">No upcoming appointments. 💗</div>';}else{
-    owner.innerHTML=br.data.map(r=>{const cal=ownerCalendarData(r);return `<article class="review"><h3 style="margin:0;color:#6f2944">${esc(r.appointment_date)} • ${esc(String(r.appointment_time).slice(0,5))}</h3><strong>${esc(r.name)}</strong><div class="meta">${esc(r.phone)} • ${esc(r.service)} • ${esc(r.nail_length||'')}</div><div class="row" style="margin-top:12px"><button class="btn" data-owner-cal="ics" data-id="${r.id}">📥 Add to My Phone Calendar</button><a class="btn secondary" href="${cal.google}" target="_blank" rel="noopener">🗓️ Google Calendar</a></div></article>`}).join('');
+    owner.innerHTML=br.data.map(r=>{const cal=ownerCalendarData(r);return `<article class="review"><h3 style="margin:0;color:#6f2944">${esc(r.appointment_date)} • ${esc(String(r.appointment_time).slice(0,5))}</h3><strong>${esc(r.name)}</strong><div class="meta">${esc(r.phone||'No phone provided')} • ${esc(r.service)} • <strong>${esc(r.status==='scheduled'?'Scheduled':'Confirmed')}</strong></div><div class="row" style="margin-top:12px"><button class="btn" data-owner-cal="ics" data-id="${r.id}">📥 Add to My Phone Calendar</button><a class="btn secondary" href="${cal.google}" target="_blank" rel="noopener">🗓️ Google Calendar</a></div></article>`}).join('');
     owner.querySelectorAll('[data-owner-cal="ics"]').forEach(b=>b.onclick=()=>{const r=br.data.find(x=>x.id===b.dataset.id);if(r)downloadOwnerCalendar(r);});
   }
   if(rr.error){blocks.innerHTML='<div class="notice">Could not load blocked dates: '+esc(rr.error.message)+'</div>';}else if(!rr.data.length){blocks.innerHTML='<div class="notice">No blocked dates or times yet. 💗</div>';}else{
