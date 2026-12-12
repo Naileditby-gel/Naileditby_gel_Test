@@ -168,10 +168,7 @@ begin
     select 1 from public.bookings b
     where b.appointment_date = p_date
       and b.appointment_time = p_time
-      and (
-        b.status in ('confirmed','scheduled')
-        or (b.status = 'pending' and b.payment_deadline is not null)
-      )
+      and b.status in ('pending','confirmed','scheduled')
   ) then
     raise exception 'This appointment time is no longer available. Please choose another date or time.';
   end if;
