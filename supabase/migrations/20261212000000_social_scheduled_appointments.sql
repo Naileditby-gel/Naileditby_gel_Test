@@ -49,7 +49,7 @@ create or replace function public.validate_booking_reserved_slot()
 returns trigger
 language plpgsql
 security definer
-set search_path = 'public'
+set search_path = ''
 as $function$
 begin
   if (
