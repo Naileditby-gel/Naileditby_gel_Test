@@ -84,7 +84,7 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
     // regardless of the client's device timezone.
     const start=new Date(Date.UTC(year,month-1,day,parsed.hour-8,parsed.minute,0));
     const end=new Date(start.getTime()+60*60*1000);
-    const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+    const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
     const uid='social-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@naileditbygel';
     const location='Don Primitivo, Holy Spirit, Quezon City — near Ginto Store';
     const lines=[
