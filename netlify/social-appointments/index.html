@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8f8">
+<title>Social Media Appointment Form • Naileditby_gel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+:root{--wine:#6f2944;--rose:#d98aa6;--pink:#f7b3c8;--cream:#fff9fb;--ink:#38252c;--muted:#806a72;--line:#efd7e0;--gold:#c79a63}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px 44px;background:linear-gradient(160deg,#fffafb,#fff2f6);font-family:Arial,sans-serif;color:var(--ink)}
+main{max-width:650px;margin:0 auto}.brand{text-align:center;margin:10px 0 24px}.brand-mark{width:48px;height:48px;margin:0 auto 10px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;font:italic 30px Georgia;color:var(--rose)}.brand strong{display:block;font:600 25px Georgia;color:var(--wine)}.brand small{display:block;margin-top:5px;font-size:10px;letter-spacing:2px;color:#b99b6b}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,5vw,34px);box-shadow:0 18px 48px rgba(111,41,68,.09)}
+h1{font:600 31px Georgia;color:var(--wine);text-align:center;margin:0 0 8px}.intro{text-align:center;color:var(--muted);line-height:1.65;font-size:14px;margin:0 auto 25px;max-width:490px}
+label{display:block;font-size:13px;font-weight:700;color:var(--wine);margin:0 0 7px}
+input,select,textarea{width:100%;padding:14px 15px;border:1px solid #e8cbd5;border-radius:13px;background:#fffafb;color:var(--ink);font:inherit;outline:none;margin-bottom:17px}
+input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px #fce3eb}
+textarea{min-height:92px;resize:vertical}.hint{font-size:12px;color:var(--muted);line-height:1.55;margin:-9px 0 17px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.full{grid-column:1/-1}
+.availability{font-size:12px;color:var(--muted);margin:-8px 0 17px;line-height:1.5}
+button{width:100%;border:0;border-radius:999px;padding:15px 20px;background:linear-gradient(135deg,var(--rose),#b95f82);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(185,95,130,.22)}
+button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;padding:14px;border-radius:14px;line-height:1.6;font-size:13px}.message.error{display:block;background:#fff0f0;color:#9b2c43}.message.success{display:block;background:#eff9f1;color:#276749;border:1px solid #cde8d2}
+.footer{text-align:center;color:var(--muted);font-size:11px;margin:18px 0 0}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.full{grid-column:auto}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="brand-mark">N</div><strong>Naileditby_gel</strong><small>YOUR NAIL STUDIO</small></header>
+  <section class="card">
+    <h1>Appointment Details</h1>
+    <p class="intro">Please complete this short form using the details already agreed with Gel. Your appointment will be saved directly to the studio calendar.</p>
+    <form id="socialForm">
+      <label for="fullName">Full Name *</label>
+      <input id="fullName" name="fullName" required maxlength="120" autocomplete="name" placeholder="Your full name">
+      <label for="address">Complete Address *</label>
+      <input id="address" name="address" required maxlength="300" autocomplete="street-address" placeholder="House / street, barangay, city">
+      <label for="allergies">Allergies to Chemicals or Cosmetics *</label>
+      <textarea id="allergies" name="allergies" required maxlength="2000" placeholder="Please list any known allergies. If none, enter “None”."></textarea>
+      <p class="hint">This information helps Gel prepare safely for your appointment.</p>
+      <label for="phone">Mobile Number <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <input id="phone" name="phone" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="09xx xxx xxxx">
+      <div class="grid">
+        <div><label for="date">Appointment Date *</label><input id="date" name="date" type="date" required></div>
+        <div><label for="time">Appointment Time *</label><input id="time" name="time" type="text" required maxlength="40" placeholder="Enter your agreed time (e.g. 7:30 PM)" autocomplete="off"></div>
+        <div class="full"><div id="availability" class="availability" aria-live="polite"></div></div>
+      </div>
+      <button id="submitBtn" type="submit">Submit My Appointment ♡</button>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+  <p class="footer">Naileditby_gel • Quezon City • By appointment only</p>
+</main>
+<script>
+(function(){
+  const cfg=window.NAILEDIT_CONFIG||{};
+  const form=document.getElementById('socialForm'),dateEl=document.getElementById('date'),timeEl=document.getElementById('time');
+  const availability=document.getElementById('availability'),message=document.getElementById('message'),button=document.getElementById('submitBtn');
+  const today=new Date(),localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  dateEl.min=localToday;
+  let client=null;
+  if(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+  function showError(text){message.className='message error';message.textContent=text;}
+  function clearMessage(){message.className='message';message.textContent='';}
+  dateEl.addEventListener('change',function(){
+    clearMessage();
+    availability.textContent=dateEl.value?'Enter the appointment time you and Gel already agreed on. Gel will check it against the studio calendar.':'';
+  });
+  form.addEventListener('submit',async function(event){
+    event.preventDefault();clearMessage();
+    if(!client){showError('The appointment form is temporarily unavailable. Please contact Gel directly.');return;}
+    if(!form.reportValidity())return;
+    button.disabled=true;button.textContent='Saving appointment…';
+    const params={
+      p_name:document.getElementById('fullName').value.trim(),
+      p_phone:document.getElementById('phone').value.trim()||null,
+      p_address:document.getElementById('address').value.trim(),
+      p_allergies:document.getElementById('allergies').value.trim(),
+      p_date:dateEl.value,
+      p_time:timeEl.value.trim(),
+      // The service was already agreed directly with Gel; no second service selection is needed.
+    };
+    // The narrowly scoped database function validates the fields, reserves the slot
+    // under an advisory lock, and inserts only a Scheduled social appointment.
+    const {error}=await client.rpc('create_social_scheduled_appointment',params);
+    if(error){
+      showError(error.message||'We could not save this appointment. Please check the selected time and try again.');
+      button.disabled=false;button.textContent='Submit My Appointment ♡';
+      return;
+    }
+    form.reset();availability.textContent='';
+    message.className='message success';
+    message.innerHTML = `
+      <strong>Your appointment has been submitted successfully! ♡</strong>
+      <p>Thank you! Your scheduled appointment has been saved to the studio calendar.</p>
+      <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
+        <strong>📍 Naileditby_gel Studio</strong>
+        <p style="margin:6px 0">Don Primitivo, Holy Spirit, Quezon City<br><strong>Landmark:</strong> Ginto Store</p>
+        <a href="https://maps.app.goo.gl/JFcCkU5GSsBx1af96?g_st=ic" target="_blank" rel="noopener noreferrer" style="color:#6f2944;font-weight:700">Open studio location in Google Maps ↗</a>
+      </section>
+      <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
+        <strong>♡ Booking, Safety &amp; Salon Policies</strong>
+        <ul style="padding-left:19px;margin:8px 0">
+          <li><strong>Home-based nail studio:</strong> Naileditby_gel is a home-based nail tech studio. Please manage your expectations and understand the nature of a home-based setup. Thank you for your understanding.</li>
+          <li><strong>Safety first:</strong> For everyone’s safety, Gel may decline or reschedule an appointment if you have open wounds, cuts, swelling, infection, significant finger/nail injuries, or you are feeling unwell.</li>
+          <li><strong>Removal policy:</strong> Additional removal charges may apply, especially for work done by another nail technician. Removal of previous Naileditby_gel work may also incur a fee depending on the product and condition. Gel will confirm any removal fee before you agree to proceed.</li>
+          <li><strong>Late policy:</strong> 20 minutes late = ₱100 late fee. 1 hour late = appointment automatically voided/cancelled, unless you have informed Gel and Gel has confirmed a revised arrangement.</li>
+          <li><strong>No companions:</strong> No companion is allowed unless previously discussed with Gel.</li>
+          <li><strong>3-day warranty:</strong> Eligible service issues are covered for 3 days. Please contact Gel as soon as possible if there is a problem.</li>
+          <li><strong>Parking:</strong> There is no parking area at the studio.</li>
+        </ul>
+        <p style="margin-bottom:0">Opening hours: Monday–Sunday, 8:00 AM–3:00 PM and 6:00 PM–11:00 PM. Appointments by appointment only.</p>
+      </section>`;
+    button.disabled=true;button.textContent='Appointment Submitted ✓';
+  });
+})();
+</script>
+</body>
+</html>
