@@ -83,9 +83,9 @@ async function start(){
        update={status:'completed',status_reason:null,customer_message:'Hi! 💗 Thank you for coming to Naileditby_gel! Your appointment has been marked completed. 💅✨'};
      }else if(action==='reject'||action==='cancel'){
        const next=action==='reject'?'rejected':'cancelled';
-       const reason=prompt('Enter the reason to send to the customer:',action==='reject'?'Unable to accommodate':'Emergency reasons');
+       const reason=prompt('Enter the reason to save with this update:',action==='reject'?'Unable to accommodate':(r.status==='scheduled'?'Appointment cancelled':'Emergency reasons'));
        if(!reason)return;
-       update={status:next,status_reason:reason,customer_message:action==='reject'?'Hi! We’re sorry, but your booking request has been rejected. Reason: '+reason+'. Please check your booking status for updates. 💗':'Hi! We sincerely apologize, but we need to cancel your booking. Reason: '+reason+'. If you have paid a deposit, please contact Gel. Thank you for understanding. 💗'};
+       update={status:next,status_reason:reason,customer_message:action==='reject'?'Hi! We’re sorry, but your booking request has been rejected. Reason: '+reason+'. Please check your booking status for updates. 💗':(r.status==='scheduled'?'Your scheduled appointment has been cancelled. Reason: '+reason+'. Please contact Gel if you need to arrange another date. 💗':'Hi! We sincerely apologize, but we need to cancel your booking. Reason: '+reason+'. If you have paid a deposit, please contact Gel. Thank you for understanding. 💗')};
      }else return;
      if(!confirm('Proceed with this booking update?'))return;
      const {error}=await sb.from('bookings').update(update).eq('id',id);
