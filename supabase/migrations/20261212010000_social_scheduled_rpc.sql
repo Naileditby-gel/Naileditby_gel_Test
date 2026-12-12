@@ -108,4 +108,5 @@ end;
 $function$;
 
 revoke all on function public.create_social_scheduled_appointment(text,text,text,text,date,time,text) from public;
-grant execute on function public.create_social_scheduled_appointment(text,text,text,text,date,time,text) to anon, authenticated;
+revoke execute on function public.create_social_scheduled_appointment(text,text,text,text,date,time,text) from authenticated;
+grant execute on function public.create_social_scheduled_appointment(text,text,text,text,date,time,text) to anon;
