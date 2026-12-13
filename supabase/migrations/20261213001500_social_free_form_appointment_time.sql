@@ -1,5 +1,5 @@
--- Accept free-form appointment time text while keeping server-side validation,
--- business-hour limits, owner blocks, and collision protection.
+-- Accept any valid agreed appointment time. Studio-hour guidance is informational;
+-- actual availability is controlled by Gel, existing bookings, and owner blocks.
 drop function if exists public.create_social_scheduled_appointment(text,text,text,text,date,time without time zone);
 
 create function public.create_social_scheduled_appointment(
@@ -43,13 +43,6 @@ begin
   exception when others then
     raise exception 'Please enter a valid time, such as 7:30 PM or 19:30.';
   end;
-
-  if not (
-    (v_time >= time '08:00' and v_time < time '15:00')
-    or (v_time >= time '18:00' and v_time < time '23:00')
-  ) then
-    raise exception 'Please choose a time within studio hours: 8:00 AM–3:00 PM or 6:00 PM–11:00 PM.';
-  end if;
 
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtext(p_date::text),
