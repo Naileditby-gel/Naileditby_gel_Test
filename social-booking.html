@@ -63,6 +63,44 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
   if(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY)client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
   function showError(text){message.className='message error';message.textContent=text;}
   function clearMessage(){message.className='message';message.textContent='';}
+  function icsEscape(value){
+    return String(value||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  }
+  function parseAppointmentTime(value){
+    const match=String(value||'').trim().match(/^(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
+    if(!match)return null;
+    let hour=Number(match[1]),minute=Number(match[2]||0),meridiem=(match[3]||'').toUpperCase();
+    if(minute>59)return null;
+    if(meridiem){
+      if(hour<1||hour>12)return null;
+      hour=hour%12+(meridiem==='PM'?12:0);
+    }else if(hour>23)return null;
+    return {hour,minute};
+  }
+  function makeCalendarInvite(details){
+    const parsed=parseAppointmentTime(details.p_time);
+    if(!parsed)return null;
+    const [year,month,day]=details.p_date.split('-').map(Number);
+    // Appointment times are studio-local Manila time (UTC+8).
+    const start=new Date(Date.UTC(year,month-1,day,parsed.hour-8,parsed.minute));
+    const end=new Date(start.getTime()+60*60*1000);
+    const stamp=new Date();
+    const fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z');
+    const lines=[
+      'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Naileditby_gel//Social Appointment//EN',
+      'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+      'UID:naileditby-gel-'+Date.now()+'@naileditby-gel.com',
+      'DTSTAMP:'+fmt(stamp),'DTSTART:'+fmt(start),'DTEND:'+fmt(end),
+      'SUMMARY:'+icsEscape('Nail Appointment • Naileditby_gel'),
+      'DESCRIPTION:'+icsEscape('Scheduled appointment for '+details.p_name+'. Service was agreed directly with Gel.'),
+      'LOCATION:'+icsEscape('Don Primitivo, Holy Spirit, Quezon City'),
+      'BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY',
+      'DESCRIPTION:'+icsEscape('Naileditby_gel appointment reminder'),'END:VALARM',
+      'END:VEVENT','END:VCALENDAR'
+    ];
+    return new Blob([lines.join('\\r\\n')+'\\r\\n'],{type:'text/calendar;charset=utf-8'});
+  }
+
   dateEl.addEventListener('change',function(){
     clearMessage();
     availability.textContent=dateEl.value?'Enter the appointment time you and Gel already agreed on. Gel will check it against the studio calendar.':'';
@@ -89,10 +127,12 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
       button.disabled=false;button.textContent='Submit My Appointment ♡';
       return;
     }
+    const savedDetails={...params};
     form.reset();availability.textContent='';
     message.className='message success';
     message.innerHTML = `
       <strong>Your appointment has been submitted successfully! ♡</strong>
+      <p style="margin:10px 0"><button type="button" id="downloadCalendar" style="width:auto;padding:11px 18px;background:#6f2944">＋ Add to My Phone Calendar</button></p>
       <p>Thank you! Your scheduled appointment has been saved to the studio calendar.</p>
       <section style="margin-top:14px;padding-top:12px;border-top:1px solid #cde8d2">
         <strong>📍 Naileditby_gel Studio</strong>
@@ -112,6 +152,14 @@ button:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:16px;pa
         </ul>
         <p style="margin-bottom:0">Opening hours: Monday–Sunday, 8:00 AM–3:00 PM and 6:00 PM–11:00 PM. Appointments by appointment only.</p>
       </section>`;
+    const calendarButton=document.getElementById('downloadCalendar');
+    calendarButton.addEventListener('click',function(){
+      const invite=makeCalendarInvite(savedDetails);
+      if(!invite){showError('Please contact Gel to confirm the appointment time format before adding it to your calendar.');return;}
+      const url=URL.createObjectURL(invite),link=document.createElement('a');
+      link.href=url;link.download='Naileditby-gel-appointment-'+savedDetails.p_date+'.ics';
+      document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    });
     button.disabled=true;button.textContent='Appointment Submitted ✓';
   });
 })();
